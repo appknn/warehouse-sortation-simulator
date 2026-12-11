@@ -10,6 +10,26 @@ services:
     volumes:
       - sortation_data:/var/lib/postgresql/data
       - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "sortation", "-d", "sortation"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://sortation:sortation@db:5432/sortation
+    ports:
+      - "127.0.0.1:8000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 5000), timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
 
 volumes:
   sortation_data:
